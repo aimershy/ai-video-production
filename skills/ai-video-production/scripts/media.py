@@ -11,8 +11,11 @@ import shutil
 import subprocess
 import tempfile
 import time
+from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
+
+import hosted
 
 
 def read(path):
@@ -178,13 +181,27 @@ def generate(root, args):
             if status in {"submitting", "failed"}:
                 raise ValueError("Check provider history before retrying: " + str(state))
             action = "poll" if status == "pending" else "submit"
+            hosted_driver = cfg["driver"] in {"cloudflare", "magic-hour"}
             if action == "submit":
                 if cfg["driver"] == "ark" and not os.environ.get(cfg["key_env"]):
                     raise ValueError("Set environment variable " + cfg["key_env"])
+                if hosted_driver:
+                    request = hosted.prepare(cfg, job)
                 save(folder / "request.json", {"job": job, "driver": cfg["driver"], "model": cfg["model"]})
                 state["status"] = "submitting"
                 save(checkpoint, state)
-            reply = call(action, job, cfg, partial, state.get("task_id"))
+            if hosted_driver and action == "submit":
+                try:
+                    reply = hosted.submit(cfg, request, partial)
+                except HTTPError as exc:
+                    if exc.code in {400, 401, 402, 403, 404, 413, 415, 422, 429}:
+                        state["status"] = "new"
+                        save(checkpoint, state)
+                    raise
+            elif hosted_driver:
+                reply = hosted.poll(cfg, state["task_id"], partial)
+            else:
+                reply = call(action, job, cfg, partial, state.get("task_id"))
             if reply["status"] == "done":
                 if not partial.is_file() or not partial.stat().st_size:
                     raise ValueError("Provider returned no artifact")

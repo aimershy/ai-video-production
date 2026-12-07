@@ -1,0 +1,49 @@
+# 用 Cloudflare 生图，用 Magic Hour 把分镜转成视频
+
+从技能目录 `skills/ai-video-production` 执行以下命令。配置在 `assets/providers.cloudflare-magichour.json`，两个模型可以独立更换。Cloudflare 图像适配器使用 Pillow 处理图片。图像输出为 PNG，默认 576×1024。视频示例使用平台的 default 模型，5 秒、480p，实际可用性以账号等级和余额为准。
+
+## 准备账号
+
+在 Cloudflare 控制台复制 Account ID，创建可调用 Workers AI 的 API Token。在 Magic Hour 开发者控制台创建 API Key，查看套餐与可用积分。将三项放入运行 Agent 的进程环境。已有环境变量的可以跳过设置步骤。
+
+[Cloudflare REST 入门](https://developers.cloudflare.com/workers-ai/get-started/rest-api/) · [Magic Hour API 密钥](https://magichour.ai/developer)
+
+PowerShell 示例。以下密钥输入会隐藏，变量只在当前终端及其启动的子进程生效：
+
+```powershell
+$env:CLOUDFLARE_ACCOUNT_ID = Read-Host 'Cloudflare Account ID'
+$env:CLOUDFLARE_API_TOKEN = [System.Net.NetworkCredential]::new('', (Read-Host 'Workers AI token' -AsSecureString)).Password
+$env:MAGIC_HOUR_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Magic Hour API key' -AsSecureString)).Password
+python -m pip install Pillow
+```
+
+如需先核对 Magic Hour 余额和套餐，可执行只读请求：
+
+```powershell
+Invoke-RestMethod 'https://api.magichour.ai/v1/account' -Headers @{Authorization = "Bearer $env:MAGIC_HOUR_API_KEY"}
+```
+
+## 测一个完整镜头
+
+将演示用产品参考图放在当前目录，命名为 cup.jpg。以下命令将其注册为产品参考，生成分镜，把分镜注册成视频首帧，再生成短片。示例请求在 assets 目录，可以复制后编辑。
+
+```powershell
+$config = 'assets/providers.cloudflare-magichour.json'
+python scripts/media.py --project project add-ref cup cup.jpg --scope prop:cup --note '保留杯口比例和杯杆螺纹'
+python scripts/media.py --project project generate assets/cf-frame.example.json --config $config
+```
+
+查看 project/jobs/cup-frame-v1/result.png，通过分镜审核后执行：
+
+```powershell
+python scripts/media.py --project project add-ref cup-first project/jobs/cup-frame-v1/result.png --scope shot:cup --note '已审核的首帧'
+python scripts/media.py --project project generate assets/mh-motion.example.json --config $config --wait
+```
+
+成片段在 `project/jobs/cup-motion-v1/result.mp4`。省略 --wait 可以只提交任务，再运行同一请求恢复查询。连接中断时保留任务号，状态恢复规则见 [调用说明](providers.md)。
+
+- 图片支持纯文本、1–4 张参考图，以及 width、height、guidance、seed。程序按绑定顺序把参考图制成最长边 511 像素的 PNG 副本，并把对应说明加入提示词。
+- 视频支持一张 first_frame，以及模型支持时的一张 last_frame。提交前会向 Magic Hour 上传对应文件。画幅由首帧构图决定，可通过 options 设置 duration、resolution 和 audio。更换参数、模型或素材时给任务一个新的版本 ID。
+- 使用免费额度前请核对账户余额。生成会按账户权益计量，已付费账号可能产生费用。
+
+[Cloudflare 模型输入](https://developers.cloudflare.com/changelog/post/2026-01-15-flux-2-klein-4b-workers-ai/) · [Magic Hour 图生视频 API](https://docs.magichour.ai/api-reference/video-projects/image-to-video)

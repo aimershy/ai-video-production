@@ -1,0 +1,11 @@
+{
+  "id": "cup-motion-v1",
+  "kind": "video",
+  "prompt": "镜头缓慢推近。酒杯保持静止，玻璃边缘的反光随视角轻微移动。",
+  "refs": [
+    {
+      "id": "cup-first",
+      "role": "first_frame"
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # 生成与参考图
 
+要使用 Cloudflare Workers AI 和 Magic Hour，请选用 assets/providers.cloudflare-magichour.json，按[双 API 测试步骤](cloudflare-magichour.md)运行。本页下方的方舟示例继续使用 assets/providers.example.json。
+
 需要 Python 3.9+。以下命令从技能目录运行。project 是素材与任务输出目录。request、config 和输入图片路径相对当前工作目录。使用本地 UTF-8 JSON 文件；密钥放在配置指定的环境变量中。宿主可直接使用自己的生成工具，内置工具需支持所需参考图输入及输出落盘。
 
 ```sh

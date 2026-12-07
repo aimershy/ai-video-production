@@ -1,0 +1,23 @@
+{
+  "image": {
+    "driver": "cloudflare",
+    "model": "@cf/black-forest-labs/flux-2-klein-4b",
+    "key_env": "CLOUDFLARE_API_TOKEN",
+    "account_env": "CLOUDFLARE_ACCOUNT_ID",
+    "extension": ".png",
+    "options": {
+      "width": 576,
+      "height": 1024
+    }
+  },
+  "video": {
+    "driver": "magic-hour",
+    "model": "default",
+    "key_env": "MAGIC_HOUR_API_KEY",
+    "poll_seconds": 10,
+    "options": {
+      "duration": 5,
+      "resolution": "480p"
+    }
+  }
+}
