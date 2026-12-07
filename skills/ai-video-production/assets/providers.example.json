@@ -1,0 +1,20 @@
+{
+  "image": {
+    "driver": "ark",
+    "base_url": "https://ark.cn-beijing.volces.com/api/v3",
+    "key_env": "ARK_API_KEY",
+    "model": "YOUR_SEEDREAM_MODEL_OR_ENDPOINT_ID",
+    "extension": ".jpg",
+    "options": {
+      "size": "2K"
+    }
+  },
+  "video": {
+    "driver": "ark",
+    "base_url": "https://ark.cn-beijing.volces.com/api/v3",
+    "key_env": "ARK_API_KEY",
+    "model": "YOUR_SEEDANCE_MODEL_OR_ENDPOINT_ID",
+    "poll_seconds": 10,
+    "options": {}
+  }
+}
