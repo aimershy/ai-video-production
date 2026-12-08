@@ -3,6 +3,7 @@ import argparse
 import json
 import math
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -67,7 +68,11 @@ def render(edl, output):
                      "-filter_complex", f"[1:a]volume={gain}[m];[0:a][m]amix=duration=first:normalize=0,alimiter=latency=1[a]",
                      "-map", "0:v:0", "-map", "[a]"]
         final = folder / "final.mp4"
-        run(*join, "-t", expected, "-c:v", "copy", "-c:a", "aac", "-movflags", "+faststart", final, cwd=folder)
+        video_codec = ["-c:v", "copy"]
+        if edit.get("subtitles"):
+            shutil.copyfile(edl.parent / edit["subtitles"], folder / "captions.srt")
+            video_codec = ["-vf", "subtitles=captions.srt", "-c:v", "libx264", "-pix_fmt", "yuv420p"]
+        run(*join, "-t", expected, *video_codec, "-c:a", "aac", "-movflags", "+faststart", final, cwd=folder)
         result = probe(final)
         if abs(float(result["format"]["duration"]) - expected) > 2 / fps:
             raise ValueError("Render duration mismatch")

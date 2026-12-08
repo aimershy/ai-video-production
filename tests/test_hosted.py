@@ -51,16 +51,21 @@ class HostedTest(unittest.TestCase):
                 stream.headers = BytesParser().parsebytes(b"Content-Type: application/json\r\n\r\n")
                 return stream
             if url.endswith("upload-urls"):
-                self.assertEqual(json.loads(req.data)["items"], [{"type": "image", "extension": "png"}])
-                result = {"items": [{"file_path": "stored/frame", "upload_url": "https://storage.invalid/put"}]}
+                self.assertEqual(json.loads(req.data)["items"], [{"type": "image", "extension": "png"}] * 2)
+                result = {"items": [{"file_path": "stored/" + str(i), "upload_url": "https://storage.invalid/put"} for i in range(2)]}
             elif req.get_method() == "PUT":
                 self.assertIsNone(req.get_header("Authorization"))
                 self.assertTrue(req.data.startswith(b"\x89PNG"))
                 return BytesIO()
-            elif url.endswith("image-to-video"):
+            elif url.endswith("text-to-video"):
                 payload = json.loads(req.data)
-                self.assertEqual(payload["assets"], {"image_file_path": "stored/frame"})
-                self.assertEqual((payload["model"], payload["resolution"], payload["end_seconds"]), ("default", "480p", 5))
+                self.assertNotIn("assets", payload)
+                self.assertEqual(payload["references"], [{"name": "ref1", "file_path": "stored/0"},
+                                                         {"name": "ref2", "file_path": "stored/1"}])
+                for name in ("@ref1", "@ref2", "杯杆"):
+                    self.assertIn(name, payload["style"]["prompt"])
+                self.assertEqual(payload["aspect_ratio"], "9:16")
+                self.assertEqual((payload["model"], payload["resolution"], payload["end_seconds"]), ("minimax-h3", "480p", 5))
                 result = {"id": "video-1"}
             elif url.endswith("/video-projects/video-1"):
                 result = {"status": next(polls), "downloads": [{"url": "https://cdn.invalid/video"}]}
@@ -76,20 +81,33 @@ class HostedTest(unittest.TestCase):
                 "MAGIC_HOUR_API_KEY": "fixture"}), redirect_stdout(StringIO()):
             register("cup", ref)
             run("cf-frame.example.json")
-            still = root / "jobs/cup-frame-v1/result.png"
+            still = root / "jobs/cup-look-v1/result.png"
             with Image.open(still) as img:
                 self.assertEqual(img.size, (1200, 600))
-            register("cup-first", still)
+            register("cup-light", still)
             for _ in range(4):
                 run("mh-motion.example.json")
-            self.assertEqual((root / "jobs/cup-motion-v1/result.mp4").read_bytes(), b"video-fixture")
-            self.assertEqual(sum(u.endswith("image-to-video") for _, u in requests), 1)
+            self.assertEqual((root / "jobs/cup-motion-v2/result.mp4").read_bytes(), b"video-fixture")
+            self.assertEqual(sum(u.endswith("text-to-video") for _, u in requests), 1)
             self.assertEqual(sum(u.endswith("video-1") for _, u in requests), 2)
+
+    def test_explicit_legacy_first_frame(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "frame.png"
+            path.write_bytes(b"test")
+            job = {"kind": "video", "id": "legacy", "prompt": "pan",
+                   "refs": [{"file": str(path), "role": "first_frame"}]}
+            slots = {"items": [{"file_path": "stored/start", "upload_url": "https://storage.invalid/put"}]}
+            with patch.object(hosted, "json_response", return_value=slots), patch.object(hosted, "urlopen"), \
+                    patch.dict(os.environ, {"TEST_MH": "fixture"}):
+                request = hosted.prepare({"model": "default", "driver": "magic-hour", "key_env": "TEST_MH"}, job)
+            self.assertTrue(request.full_url.endswith("/image-to-video"))
+            self.assertEqual(json.loads(request.data)["assets"], {"image_file_path": "stored/start"})
 
     def test_invalid_roles_before_upload(self):
         with patch.object(hosted, "urlopen") as transport:
-            with self.assertRaisesRegex(ValueError, "first_frame"):
-                hosted.prepare({"driver": "magic-hour"}, {"kind": "video", "refs": [{"role": "reference_image"}]})
+            with self.assertRaisesRegex(ValueError, "reference-capable"):
+                hosted.prepare({"driver": "magic-hour", "model": "ltx-2.5"}, {"kind": "video", "refs": [{"role": "reference_image"}]})
             transport.assert_not_called()
 
 

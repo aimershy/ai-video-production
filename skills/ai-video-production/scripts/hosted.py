@@ -1,4 +1,4 @@
-"""Cloudflare FLUX.2 multipart images and Magic Hour resumable image-to-video."""
+"""Cloudflare FLUX.2 multipart images and Magic Hour resumable reference-guided video."""
 import base64
 import io
 import json
@@ -78,31 +78,61 @@ def https_url(value):
     return value
 
 
+REFERENCE_LIMITS = {
+    "gemini-omni-1.2": 10, "kling-3.0": 10, "kling-4.0": 10, "minimax-h3": 10,
+    "seedance-2.0": 10, "seedance-2.0-fast": 10, "seedance-2.0-mini": 10,
+    "seedance-2.5": 30, "veo3.1": 3, "wan-3.0": 10,
+}
+
+
 def magic_hour_request(cfg, job, options):
     refs = job["refs"]
     roles = sorted(ref["role"] for ref in refs)
-    if job["kind"] != "video" or roles not in (["first_frame"], ["first_frame", "last_frame"]):
-        raise ValueError("Magic Hour requires one first_frame and an optional last_frame")
-    if options.keys() - {"duration", "resolution", "audio"}:
-        raise ValueError("Magic Hour options are duration, resolution and audio; compose the aspect ratio in the first frame")
+    general = bool(refs) and set(roles) == {"reference_image"}
+    if job["kind"] != "video" or not general and roles not in (["first_frame"], ["first_frame", "last_frame"]):
+        raise ValueError("Choose reference_image inputs or an explicit first_frame with optional last_frame")
+    allowed = {"duration", "resolution", "audio"}
+    if general:
+        allowed.add("aspect_ratio")
+        model = cfg["model"]
+        limit = REFERENCE_LIMITS.get(model)
+        if limit is None:
+            raise ValueError(f"{model} has no supported reference_image mode; select a reference-capable model")
+        if len(refs) > limit:
+            raise ValueError(f"{model} accepts at most {limit} reference images")
+    if options.keys() - allowed:
+        raise ValueError("Unsupported Magic Hour options: " + ", ".join(sorted(options.keys() - allowed)))
     duration = options.pop("duration", 5)
     if not isinstance(duration, (float, int)) or not duration > 0:
         raise ValueError("Expected a positive duration in seconds")
+    if general and model == "veo3.1" and duration != 8:
+        raise ValueError("veo3.1 references require duration 8")
     paths = [Path(r["file"]) for r in refs]
     items = [{"type": "image", "extension": path.suffix.lower().lstrip(".")} for path in paths]
     uploads = json_response(mh_request(cfg, "files/upload-urls", {"items": items}))["items"]
     if len(uploads) != len(paths):
         raise ValueError("Magic Hour returned an unexpected number of upload slots")
-    assets = {}
-    for path, ref, slot in zip(paths, refs, uploads):
+    for path, slot in zip(paths, uploads):
         upload = Request(https_url(slot["upload_url"]), method="PUT", data=path.read_bytes(),
                          headers={"Content-Type": "application/octet-stream"})
         with urlopen(upload, timeout=180):
             pass
-        key = "image_file_path" if ref["role"] == "first_frame" else "end_image_file_path"
-        assets[key] = slot["file_path"]
-    payload = dict(options, model=cfg["model"], assets=assets, name=job["id"],
-                   end_seconds=duration, style={"prompt": job["prompt"]})
+    payload = dict(options, model=cfg["model"], name=job["id"], end_seconds=duration,
+                   style={"prompt": job["prompt"]})
+    if general:
+        references = []
+        instructions = [job["prompt"]]
+        for index, (ref, slot) in enumerate(zip(refs, uploads), 1):
+            name = f"ref{index}"
+            references.append({"name": name, "file_path": slot["file_path"]})
+            instructions.append(f"@{name} ({ref['scope']}): {ref['note']}")
+        payload["references"] = references
+        payload["style"]["prompt"] = "\n".join(instructions)
+        return mh_request(cfg, "text-to-video", payload)
+    payload["assets"] = {
+        ("image_file_path" if ref["role"] == "first_frame" else "end_image_file_path"): slot["file_path"]
+        for ref, slot in zip(refs, uploads)
+    }
     return mh_request(cfg, "image-to-video", payload)
 
 

@@ -1,11 +1,15 @@
 {
-  "id": "cup-motion-v1",
+  "id": "cup-motion-v2",
   "kind": "video",
-  "prompt": "镜头缓慢推近。酒杯保持静止，玻璃边缘的反光随视角轻微移动。",
+  "prompt": "同一只酒杯立在窗边。镜头从杯杆细节向上移动，逐渐带出杯口，杯壁反射随机位移动。",
   "refs": [
     {
-      "id": "cup-first",
-      "role": "first_frame"
+      "id": "cup",
+      "role": "reference_image"
+    },
+    {
+      "id": "cup-light",
+      "role": "reference_image"
     }
   ]
 }

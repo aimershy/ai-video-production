@@ -18,10 +18,10 @@ python scripts/media.py --project project generate shot01.json --config provider
 {"id":"s01-frame-v1","kind":"image","prompt":"窗边单只酒杯，竖构图，杯杆完整入画。","refs":[{"id":"cup-front"},{"id":"room"}]}
 ```
 
-将通过审核的输出重新 add-ref 为 s01-first，scope 填 shot:s01。图生视频请求：
+将通过审核的输出重新 add-ref 为 s01-layout，scope 填 shot:s01，note 指明“只取桌窗位置和光向”。选支持多图参考的方舟视频模型，按本镜需要同时绑定产品和分镜：
 
 ```json
-{"id":"s01-motion-v1","kind":"video","prompt":"镜头缓慢推近，酒杯静止，杯壁反光随视角轻微移动。","refs":[{"id":"s01-first","role":"first_frame"}],"options":{"duration":5,"ratio":"9:16"}}
+{"id":"s01-motion-v1","kind":"video","prompt":"镜头缓慢推近，酒杯静止，杯壁反光随视角轻微移动。","refs":[{"id":"cup-front","role":"reference_image"},{"id":"s01-layout","role":"reference_image"}],"options":{"duration":5,"ratio":"9:16"}}
 ```
 
 每次 generate 创建或恢复一个任务。带 --wait 会轮询至完成。命令中断后使用相同请求恢复 pending 任务。输出在 project/jobs/任务ID/。submitting 表示服务端是否受理尚不明确，先核对供应商任务记录，确认接受后可将 state.json 设为 pending 并填 task_id；确认未受理可用新版本重试。若进程异常退出留下 running.lock，仅在确认该任务无进程运行时移除锁。更换模型或参考图后使用新 ID。
