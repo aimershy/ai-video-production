@@ -1,0 +1,4 @@
+interface:
+  display_name: "视频导演与剪辑"
+  short_description: "为群戏、动作、出场和对话设计分镜，处理音乐骤停与换曲剪点"
+  default_prompt: "用 $ai-video-direction 把这段戏拆成可拍的镜头，标注动作、机位、声音和剪点。"

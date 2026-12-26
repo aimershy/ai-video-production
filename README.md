@@ -1,4 +1,28 @@
-# AI Video Production
+# AI 视频制作与导演
+
+| 分类 | 入口 | 用于 |
+| --- | --- | --- |
+| 创意需求 | [创意需求增强](https://github.com/aimershy/creative-intelligence) | 从模糊反馈、原稿和参考图提炼执行要求与验收条件 |
+| 视频前期与剪辑 | [导演与剪辑](skills/ai-video-direction/SKILL.md) | 单独写分镜、改表演、设计声音剪点 |
+| 视频制作 | [从脚本到成片](skills/ai-video-production/SKILL.md) | 设定图、多图参考、生成、复审、剪辑和导出 |
+| 演示设计 | [PPT 制作独立仓库](https://github.com/aimershy/ai-ppt-production) | 商业演示、封面、案例、互动课件 |
+
+## 按问题找教程
+
+| 专题 | 新方法 | 原有方法 |
+| --- | --- | --- |
+| 人物与调度 | [五人三拍、静戏](skills/ai-video-direction/references/motion.md#多人调度) | [三人戏与连续站位](skills/ai-video-production/references/continuity-and-rhythm.md#分段生成时锁定站位) |
+| 动作与运镜 | [速度参照与环境反馈](skills/ai-video-direction/references/motion.md#速度感) | [预备动作](skills/ai-video-production/references/continuity-and-rhythm.md#预备动作)、[跟拍](skills/ai-video-production/references/continuity-and-rhythm.md#斯坦尼康跟拍与多机位分镜) |
+| 叙事分镜 | [对话翻盘](skills/ai-video-direction/references/drama.md#对话与翻盘)、[主角出场八镜](skills/ai-video-direction/references/drama.md#出场八镜) | [相邻镜头与蒙太奇](skills/ai-video-production/references/editing.md#从剧情到相邻两镜)、[遮挡转场](skills/ai-video-production/references/continuity-and-rhythm.md#遮挡转场) |
+| 声音与节奏 | [音乐骤停](skills/ai-video-direction/references/sound.md#骤停)、[自然换曲](skills/ai-video-direction/references/sound.md#换曲) | [闪回快切音效](skills/ai-video-production/references/continuity-and-rhythm.md#空灵闪回的快切音效)、[动态字卡](skills/ai-video-production/references/continuity-and-rhythm.md#动态文字与图形的节奏) |
+
+## 只做方案
+
+将 `skills/ai-video-direction` 整个目录复制到宿主支持的技能目录。需要完整流程就把两个视频技能并排放置。创意需求增强可选，PPT 已单独维护。
+
+> 帮我拆 12 秒谈判戏，盖章回执落桌时音乐骤停，静音也要能看出谁翻盘。只给镜头和声音时间表。
+
+## 制作成片
 
 面向 AI Agent 的视频制作技能。输入脚本、剧情大纲和可选参考图，组织人物三视图、场景设定、分镜参考图、多图参考生视频、逐镜审核与返修，最后剪成 MP4。制作决策和视觉审核由执行此技能的 Agent 完成，仓库附带参考图管理、图像与视频 API 调用、断点续跑及剪辑脚本。
 
