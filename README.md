@@ -5,6 +5,7 @@
 | 创意需求 | [创意需求增强](https://github.com/aimershy/creative-intelligence) | 从模糊反馈、原稿和参考图提炼执行要求与验收条件 |
 | 视频前期与剪辑 | [导演与剪辑](skills/ai-video-direction/SKILL.md) | 单独写分镜、改表演、设计声音剪点 |
 | 视频制作 | [从脚本到成片](skills/ai-video-production/SKILL.md) | 设定图、多图参考、生成、复审、剪辑和导出 |
+| 后期调色 | [达芬奇调色独立仓库](https://github.com/aimershy/davinci-resolve-color) | Log 还原、CST 节点图、局部光影、产品与肤色校正、混剪匹配 |
 | 演示设计 | [PPT 制作独立仓库](https://github.com/aimershy/ai-ppt-production) | 商业演示、封面、案例、互动课件 |
 
 ## 按问题找教程
